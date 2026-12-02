@@ -1,0 +1,13 @@
+# Khmer Voice Studio - VoxCPM2
+# Python 3.10 - 3.12 (tested on 3.12.14, Windows 11)
+#
+# Install CUDA PyTorch FIRST, matching your driver, e.g.:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+# then:
+#   pip install -r requirements.txt
+# and download the weights once (see README / setup_runtime.ps1):
+#   huggingface-cli download openbmb/VoxCPM2 --local-dir <runtime>\models\VoxCPM2
+
+voxcpm>=2.0.3
+soundfile>=0.12
+numpy>=1.26

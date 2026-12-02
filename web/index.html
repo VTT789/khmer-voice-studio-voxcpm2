@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Khmer Voice Studio · VoxCPM2</title>
+<style>
+  :root{
+    --bg:#0b1220; --panel:#111a2b; --panel2:#16223a; --line:#22314e;
+    --txt:#e8eefc; --muted:#8ea3c4; --accent:#34d399; --accent2:#22d3ee;
+    --danger:#f43f5e; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:radial-gradient(1200px 700px at 80% -10%,#12304a 0%,var(--bg) 55%);
+    color:var(--txt); font-family:"Khmer UI","Khmer OS Battambang","Noto Sans Khmer",
+      "Leelawadee UI",system-ui,-apple-system,"Segoe UI",sans-serif;
+    min-height:100vh;
+  }
+  .km{font-family:"Khmer UI","Khmer OS Battambang","Noto Sans Khmer","Leelawadee UI",sans-serif}
+  header{padding:26px 22px 10px;max-width:1080px;margin:0 auto}
+  h1{margin:0;font-size:26px;letter-spacing:.2px}
+  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--muted);margin-top:6px;font-size:14px}
+  main{max-width:1080px;margin:0 auto;padding:14px 22px 60px;display:grid;gap:18px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+    border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+  .card h2{margin:0 0 12px;font-size:15px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted)}
+  textarea,input,select{width:100%;background:#0c1526;border:1px solid var(--line);border-radius:12px;
+    color:var(--txt);padding:12px 14px;font-size:16px;font-family:inherit;outline:none}
+  textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+  textarea{min-height:150px;line-height:1.9;resize:vertical}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px;letter-spacing:.4px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.row{grid-template-columns:1fr}}
+  .btn{appearance:none;border:1px solid var(--line);background:#1b2942;color:var(--txt);
+    padding:11px 18px;border-radius:12px;font-size:15px;font-family:inherit;cursor:pointer;
+    transition:.15s;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn.primary{background:linear-gradient(135deg,#10b981,#0891b2);border:none;color:#04121a;font-weight:700}
+  .btn.danger{background:#3a1220;border-color:#5b1b2c;color:#ffc9d5}
+  .btn.rec{background:#3a1220;border-color:#7f1d3a;color:#ffd4de}
+  .btn.rec.on{background:var(--danger);color:#fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 8px rgba(244,63,94,.18)}}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  .grow{flex:1}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:8px;line-height:1.6}
+  .chip{background:#0c1526;border:1px solid var(--line);border-radius:999px;padding:6px 12px;
+    font-size:13px;cursor:pointer;color:var(--muted)}
+  .chip:hover{color:var(--txt);border-color:var(--accent)}
+  audio{width:100%;margin-top:14px;filter:invert(.92) hue-rotate(180deg)}
+  .status{margin-top:12px;font-size:13px;color:var(--muted);min-height:18px}
+  .status.err{color:#fda4af}
+  details{margin-top:14px}
+  summary{cursor:pointer;color:var(--muted);font-size:13px;letter-spacing:.4px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px}
+  .hist{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px;max-height:260px;overflow:auto}
+  .hist li{display:flex;gap:10px;align-items:center;justify-content:space-between;
+    background:#0c1526;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px}
+  .hist .t{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--accent)}
+  .frow{display:grid;grid-template-columns:1fr 84px 64px 38px;gap:10px;align-items:center;
+    background:#0c1526;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
+  .frow .nm{min-width:0}
+  .frow .nm small{display:block;color:var(--muted);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .frow .st{font-size:12px;text-align:center;color:var(--muted)}
+  .frow.ok{border-color:#14532d}
+  .frow.err{border-color:#5b1b2c}
+  .frow.ok .st{color:#6ee7b7}
+  .frow.err .st{color:#fda4af}
+  @media(max-width:640px){.frow{grid-template-columns:1fr 60px 40px}}
+  .sent{background:#0c1526;border:1px dashed var(--line);border-radius:12px;padding:12px 14px;
+    margin-bottom:8px;font-size:17px;line-height:1.9}
+  .sent b{color:var(--accent2);font-weight:600;margin-right:8px}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;background:#0f2f28;color:#6ee7b7;border:1px solid #14532d}
+  .meter{height:6px;background:#0c1526;border-radius:99px;overflow:hidden;margin-top:10px}
+  .meter i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+  .pctnum{font-size:22px;font-weight:700;color:var(--accent2);font-variant-numeric:tabular-nums;
+    letter-spacing:.5px;min-width:64px;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <h1>Khmer Voice Studio <span>· VoxCPM2</span></h1>
+  <div class="sub km">បង្កើតសំឡេងខ្មែរ និងក្លូនសំឡេងរបស់អ្នក — 48 kHz, គ្មានអ៊ីនធឺណិត</div>
+</header>
+
+<main>
+  <!-- ------------------------------------------------------------ speak -->
+  <section class="card">
+    <h2>១ · អត្ថបទ <span class="badge" id="modelBadge">checking…</span></h2>
+    <textarea id="text" class="km" placeholder="វាយអត្ថបទខ្មែរនៅទីនេះ…">សួស្តី! នេះជាសំឡេងខ្មែរដែលបង្កើតដោយ VoxCPM2។ តើអ្នកសុខសប្បាយទេ?</textarea>
+    <div class="toolbar">
+      <span class="chip km" data-fill="សួស្តី! ខ្ញុំឈ្មោះ សុភា។ ខ្ញុំរីករាយណាស់ដែលបានជួបអ្នក។">គំរូ ១</span>
+      <span class="chip km" data-fill="ថ្ងៃនេះអាកាសធាតុល្អណាស់។ យើងគួរទៅដើរលេងនៅមាត់ទន្លេ។">គំរូ ២</span>
+      <span class="chip km" data-fill="សូមអរគុណច្រើនសម្រាប់ការគាំទ្ររបស់អ្នក។ យើងនឹងបន្តខិតខំប្រឹងប្រែង។">គំរូ ៣</span>
+      <span class="grow"></span>
+      <span id="count" class="hint" style="margin:0"></span>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>សំឡេង / Voice</label>
+        <select id="voice"><option value="">— គ្មាន (បង្កើតសំឡេងថ្មី) —</option></select>
+      </div>
+      <div>
+        <label class="km">រចនាសំឡេង (Voice Design)</label>
+        <input id="design" class="km" placeholder="សំឡេងស្រីក្មេង ទន់ភ្លន់ និយាយយឺតៗ" />
+      </div>
+    </div>
+
+    <details>
+      <summary class="km">ការកំណត់បន្ថែម (ស្ទីល, cfg, steps, seed)</summary>
+      <div class="grid3">
+        <div>
+          <label class="km">ស្ទីល (Style)</label>
+          <input id="style" placeholder="slow, gentle, happy" />
+        </div>
+        <div>
+          <label>CFG</label>
+          <input id="cfg" type="number" step="0.1" min="1" max="4" value="2.0" />
+        </div>
+        <div>
+          <label>Steps</label>
+          <input id="steps" type="number" step="1" min="4" max="30" value="10" />
+        </div>
+      </div>
+    </details>
+
+    <div class="toolbar">
+      <button class="btn primary" id="go">▶ បង្កើតសំឡេង</button>
+      <a class="btn" id="dl" style="display:none" download="khmer.wav">⬇ ទាញយក WAV</a>
+      <a class="btn" id="buzz" style="display:none" title="ផ្ញើទៅ Buzz ដើម្បីបំលែងសំឡេងជាអក្សរ">🎧 Buzz</a>
+      <span class="grow"></span>
+      <span id="st" class="status"></span>
+    </div>
+    <div class="meter"><i id="bar"></i></div>
+    <div class="toolbar" style="margin-top:8px">
+      <span id="pct" class="pctnum">—</span>
+      <span class="grow"></span>
+      <span id="pmeta" class="hint" style="margin:0"></span>
+    </div>
+    <audio id="player" controls style="display:none"></audio>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <!-- ------------------------------------------------------------ enroll -->
+  <section class="card">
+    <h2>២ · ក្លូនសំឡេងខ្ញុំ <span class="badge">zero-shot</span></h2>
+    <div class="hint km">
+      អានប្រយោគទាំង ៥ ខាងក្រោមឲ្យច្បាស់ ក្នុងបន្ទប់ស្ងាត់ (ប្រហែល ២០–៣០ វិនាទី)។
+      បន្ទាប់មកចុច «រក្សាទុកសំឡេង» — សំឡេងនេះនឹងប្រើសម្រាប់ក្លូន។
+    </div>
+    <div style="margin-top:12px">
+      <div class="sent km"><b>១</b>សួស្តី! ខ្ញុំឈ្មោះ សុភា។ ខ្ញុំរស់នៅក្នុងប្រទេសកម្ពុជា។</div>
+      <div class="sent km"><b>២</b>ថ្ងៃនេះអាកាសធាតុល្អណាស់ ហើយខ្ញុំមានអារម្មណ៍រីករាយ។</div>
+      <div class="sent km"><b>៣</b>ខ្ញុំចូលចិត្តញ៉ាំបាយជាមួយគ្រួសារនៅពេលល្ងាច។</div>
+      <div class="sent km"><b>៤</b>សូមអរគុណដែលបានស្តាប់សំឡេងរបស់ខ្ញុំ។ ជំរាបសួរ!</div>
+      <div class="sent km"><b>៥</b>ខ្ញុំសង្ឃឹមថាអ្នកនឹងចូលចិត្តសំឡេងនេះ។</div>
+    </div>
+    <div class="toolbar">
+      <button class="btn rec" id="rec">● ចាប់ផ្តើមថត</button>
+      <span id="rtime" class="hint" style="margin:0">00:00</span>
+      <span class="grow"></span>
+      <audio id="preview" controls style="display:none;max-width:320px"></audio>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label class="km">ឈ្មោះសំឡេង</label>
+        <input id="vname" class="km" placeholder="ឧ. សំឡេងខ្ញុំ" />
+      </div>
+      <div>
+        <label class="km">អត្ថបទដែលបានអាន (transcript)</label>
+        <input id="vtext" class="km" readonly />
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="save" disabled>💾 រក្សាទុកសំឡេង</button>
+      <span id="rst" class="status"></span>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ bulk import -->
+  <section class="card">
+    <h2>៣ · បន្ថែមសំឡេងក្លូនជាច្រើន <span class="badge">multi-select</span></h2>
+    <div class="hint km">
+      ជ្រើសរើសឯកសារសំឡេងច្រើនក្នុងពេលតែមួយ (wav · mp3 · flac · ogg)។
+      ឈ្មោះសំឡេងនឹងដាក់តាម <b>ឈ្មោះឯកសារ</b> ដោយស្វ័យប្រវត្តិ — អ្នកអាចកែឈ្មោះនីមួយៗបានមុននាំចូល។
+      សំឡេងនីមួយៗគួរមាន ៥–៣០ វិនាទី មនុស្សតែម្នាក់។
+    </div>
+
+    <div class="toolbar">
+      <label class="btn" for="files">＋ ជ្រើសរើសឯកសារ</label>
+      <input id="files" type="file" multiple accept=".wav,.mp3,.flac,.ogg" hidden />
+      <span id="fcount" class="hint" style="margin:0">មិនទាន់ជ្រើសរើស</span>
+      <span class="grow"></span>
+      <button class="btn" id="clearFiles" style="display:none">សម្អាតបញ្ជី</button>
+      <button class="btn primary" id="importBtn" disabled>⬆ នាំចូលសំឡេង</button>
+    </div>
+
+    <div id="fileList"></div>
+    <div id="impStatus" class="status"></div>
+  </section>
+
+  <!-- ------------------------------------------------------------ long form -->
+  <section class="card">
+    <h2>៤ · អត្ថបទវែង <span class="badge">paragraph → stitch</span></h2>
+    <div class="hint km">
+      បិទភ្ជាប់អត្ថបទវែង (ឬបើកឯកសារ <b>.txt</b>)។ កម្មវិធីបំបែកជា<b>កថាខណ្ឌ</b> និង<b>ប្រយោគ</b>
+      (បំបែកនៅ <b>។ ? !</b>) បង្កើតសំឡេងម្តងមួយៗ រួច<b>ភ្ជាប់ជាឯកសារតែមួយ</b>។
+    </div>
+    <textarea id="ltext" class="km" style="min-height:220px"
+      placeholder="បិទភ្ជាប់អត្ថបទនៅទីនេះ…&#10;&#10;កថាខណ្ឌទី១… ប្រយោគទី១។ ប្រយោគទី២?&#10;&#10;កថាខណ្ឌទី២…"></textarea>
+    <div class="toolbar">
+      <label class="btn" for="ltxt">📄 បើកឯកសារ .txt</label>
+      <input id="ltxt" type="file" accept=".txt,.md,text/plain" hidden />
+      <span id="lcount" class="hint" style="margin:0"></span>
+      <span class="grow"></span>
+      <span id="lplan" class="hint" style="margin:0"></span>
+    </div>
+    <div class="grid3">
+      <div>
+        <label>សំឡេង / Voice</label>
+        <select id="lvoice"><option value="">— គ្មាន (បង្កើតសំឡេងថ្មី) —</option></select>
+      </div>
+      <div>
+        <label class="km">ចន្លោះរវាងកថាខណ្ឌ (វិនាទី)</label>
+        <input id="lgap" type="number" step="0.05" min="0" max="2" value="0.32" />
+      </div>
+      <div>
+        <label class="km">គុណភាព / ល្បឿន</label>
+        <select id="lsteps">
+          <option value="10">ល្អបំផុត · 10 steps (យឺត)</option>
+          <option value="8">មធ្យម · 8 steps</option>
+          <option value="6">លឿន · 6 steps</option>
+        </select>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn primary" id="lgo">▶ បង្កើតអត្ថបទវែង</button>
+      <button class="btn danger" id="lcancel" style="display:none">■ បញ្ឈប់</button>
+      <span class="grow"></span>
+      <label class="km" style="margin:0;font-size:12px;color:var(--muted)">🎧 Buzz model
+        <select id="buzzmodel" style="width:auto;display:inline-block;padding:6px 8px;margin-left:6px">
+          <option value="small">small (Khmer ok)</option>
+          <option value="base">base (fast)</option>
+          <option value="medium">medium (better)</option>
+          <option value="tiny">tiny (test only)</option>
+        </select>
+      </label>
+      <label class="km" style="margin:0;font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px">
+        <input type="checkbox" id="buzzfree" checked style="width:auto;margin:0" /> ដោះ TTS មុន (លឿន)
+      </label>
+      <span id="lst" class="status"></span>
+    </div>
+    <div style="display:flex;align-items:center;gap:14px;margin-top:10px">
+      <div class="meter" style="flex:1;margin:0"><i id="lbar"></i></div>
+      <span id="lpct" class="pctnum">0%</span>
+    </div>
+    <audio id="lplayer" controls style="display:none"></audio>
+    <div><a class="btn" id="ldl" style="display:none;margin-top:10px" download="khmer-long.wav">⬇ ទាញយក WAV ពេញ</a>
+      <a class="btn" id="lbuzz" style="display:none;margin-top:10px">🎧 Buzz (ពិនិត្យអក្សរ)</a></div>
+    <div id="lclips" class="hist"></div>
+  </section>
+</main>
+
+<div id="buzzBox" class="card" style="display:none;position:fixed;left:16px;right:16px;bottom:16px;
+     z-index:60;max-height:38vh;overflow:auto;border-color:var(--accent);box-shadow:0 18px 50px rgba(0,0,0,.55)">
+  <h2 style="display:flex;align-items:center;gap:10px">🎧 Buzz transcript
+    <span class="badge" id="buzzMeta"></span>
+    <span class="grow" style="flex:1"></span>
+    <button class="btn" id="buzzCopy" style="padding:6px 10px">⧉ copy</button>
+    <button class="btn" id="buzzClose" style="padding:6px 10px">✕</button>
+  </h2>
+  <div id="buzzText" class="km" style="white-space:pre-wrap;line-height:1.9;font-size:15px"></div>
+</div>
+
+<script>
+const SENTENCES = [
+  "សួស្តី! ខ្ញុំឈ្មោះ សុភា។ ខ្ញុំរស់នៅក្នុងប្រទេសកម្ពុជា។",
+  "ថ្ងៃនេះអាកាសធាតុល្អណាស់ ហើយខ្ញុំមានអារម្មណ៍រីករាយ។",
+  "ខ្ញុំចូលចិត្តញ៉ាំបាយជាមួយគ្រួសារនៅពេលល្ងាច។",
+  "សូមអរគុណដែលបានស្តាប់សំឡេងរបស់ខ្ញុំ។ ជំរាបសួរ!",
+  "ខ្ញុំសង្ឃឹមថាអ្នកនឹងចូលចិត្តសំឡេងនេះ។"
+];
+const $ = id => document.getElementById(id);
+const textEl = $("text"), countEl = $("count");
+
+function updCount(){
+  const t = textEl.value.trim();
+  countEl.textContent = t ? `${t.length} តួអក្សរ` : "";
+}
+textEl.addEventListener("input", updCount); updCount();
+document.querySelectorAll(".chip[data-fill]").forEach(c => c.onclick = () => {
+  textEl.value = c.dataset.fill; updCount(); textEl.focus();
+});
+
+/* ---------------------------------------------------------------- voices */
+async function loadVoices(select){
+  try{
+    const j = await (await fetch("/api/voices")).json();
+    const voices = j.voices || [];
+    for (const id of ["voice", "lvoice"]){
+      const sel = $(id); if (!sel) continue;
+      const keep = sel.value;
+      sel.innerHTML = '<option value="">— គ្មាន (បង្កើតសំឡេងថ្មី) —</option>';
+      voices.forEach(v => {
+        const o = document.createElement("option");
+        o.value = v.name;
+        o.textContent = (v.kind === "clone" ? "🎙 " : "🎨 ") + v.name;
+        sel.appendChild(o);
+      });
+      sel.value = select || keep || "";
+    }
+  }catch(e){ console.warn(e); }
+}
+loadVoices();
+
+$("design").addEventListener("input", () => {
+  if ($("design").value.trim()) $("voice").value = "";
+});
+
+/* ---------------------------------------------------------------- tts */
+let lastBlob = null;
+$("go").onclick = async () => {
+  if (!ready) { setStatus("ម៉ូដែលកំពុងផ្ទុក — សូមរង់ចាំបន្តិច", true); return; }
+  const text = textEl.value.trim();
+  if (!text) { setStatus("សូមវាយអត្ថបទជាមុន", true); return; }
+  const btn = $("go");
+  btn.disabled = true; btn.textContent = "⏳ កំពុងបង្កើត…";
+  setStatus("កំពុងបង្កើតសំឡេង… (អាចយូរ ១០–៦០ វិនាទី)");
+  const t0 = performance.now();
+
+  // estimated progress: Khmer speech ≈ 13 chars/s, this GPU ≈ 2.3× real time
+  const predicted = Math.max(4000, (text.length / 13) * 2300 + 1500);
+  $("pct").textContent = "≈ 0%";
+  const tick = setInterval(() => {
+    const ms = performance.now() - t0;
+    const p = Math.min(95, ms / predicted * 100);
+    $("bar").style.width = p.toFixed(1) + "%";
+    $("pct").textContent = "≈ " + p.toFixed(0) + "%";
+    $("pmeta").textContent = (ms / 1000).toFixed(0) + "s";
+  }, 250);
+
+  try{
+    const r = await fetch("/api/tts", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({
+        text, voice: $("voice").value, design: $("design").value,
+        style: $("style").value, cfg: $("cfg").value, steps: $("steps").value
+      })
+    });
+    const j = await r.json();
+    if (r.status === 503 && j.loading) { ready = false; setStatus(j.error || "ម៉ូដែលកំពុងផ្ទុក…", true); pollHealth(); return; }
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    clearInterval(tick);
+    $("bar").style.width = "100%";
+    $("pct").textContent = "100%";
+    $("pmeta").textContent = `${j.seconds}s សំឡេង`;
+    lastBlob = b64toBlob(j.audio);
+    const url = URL.createObjectURL(lastBlob);
+    const p = $("player"); p.src = url; p.style.display = "block"; p.play().catch(()=>{});
+    const dl = $("dl"); dl.href = url; dl.style.display = "inline-flex";
+    dl.download = `khmer-${new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")}.wav`;
+    const bz = $("buzz"); bz.style.display = "inline-flex";
+    bz.onclick = () => sendToBuzz(j.file, setStatus);
+    setStatus(`រួចរាល់ — ${j.seconds}s សំឡេង · ${((performance.now()-t0)/1000).toFixed(1)}s · ${j.chunks} ប្រយោគ`);
+    addHist(text, url, j.seconds);
+  }catch(e){
+    clearInterval(tick);
+    $("pct").textContent = "—";
+    setStatus("បរាជ័យ: " + e.message, true);
+    $("bar").style.width = "0%";
+  }finally{
+    clearInterval(tick);
+    btn.disabled = false; btn.textContent = "▶ បង្កើតសំឡេង";
+    setTimeout(()=>{$("bar").style.width="0%"; $("pct").textContent="—"; $("pmeta").textContent="";}, 1600);
+  }
+};
+function setStatus(m, err){ const s=$("st"); s.textContent=m; s.className="status"+(err?" err":""); }
+
+/* send a generated wav to Buzz for a Khmer transcription check */
+function showBuzzText(text, file, meta){
+  $("buzzText").textContent = text || "(empty)";
+  $("buzzMeta").textContent = meta || "";
+  $("buzzBox").style.display = "block";
+  $("buzzBox").dataset.file = file || "";
+}
+$("buzzClose").onclick = () => { $("buzzBox").style.display = "none"; };
+$("buzzCopy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("buzzText").textContent); $("buzzCopy").textContent = "✓"; setTimeout(()=>$("buzzCopy").textContent="⧉ copy", 1200); } catch(e){}
+};
+
+async function sendToBuzz(path, report){
+  const say = report || setStatus;
+  if (!path){ say("គ្មានឯកសារ", true); return; }
+  const model = ($("buzzmodel") && $("buzzmodel").value) || "small";
+  const freeVram = $("buzzfree") ? $("buzzfree").checked : true;
+  say(`🎧 កំពុងផ្ញើទៅ Buzz (${model})…`);
+  try{
+    const r = await fetch("/api/buzz", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path, model_size: model, free_vram: freeVram })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+
+    const t0 = Date.now();
+    const poll = async () => {
+      let s;
+      try{
+        s = await (await fetch(`/api/buzz/${j.id}`, { cache: "no-store" })).json();
+      }catch(e){ say("Buzz: " + e.message, true); return; }
+
+      if (s.status === "running"){
+        const secs = Math.round((Date.now() - t0) / 1000);
+        say(`🎧 Buzz (${s.model}) កំពុងធ្វើ… ${secs}s${s.freed_vram ? " · TTS reload ក្រោយ" : ""}`);
+        setTimeout(poll, 2000);
+        return;
+      }
+      if (s.status === "done"){
+        const name = (s.transcript || "").split(/[\\/]/).pop();
+        say(`🎧 រួចរាល់ក្នុង ${s.elapsed}s — ${name}`, false);
+        showBuzzText(s.text, s.transcript, `${s.model} · ${s.elapsed}s`);
+        return;
+      }
+      say(`Buzz បរាជ័យ (exit ${s.exit_code}) ${s.tail ? "— " + s.tail.split("\n").pop() : ""}`, true);
+    };
+    setTimeout(poll, 1200);
+  }catch(e){
+    say("Buzz: " + e.message, true);
+  }
+}
+function b64toBlob(b64, mime="audio/wav"){
+  const bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+  for (let i=0;i<n;i++) u8[i] = bin.charCodeAt(i);
+  return new Blob([u8], {type:mime});
+}
+function addHist(text, url, secs){
+  const li = document.createElement("li");
+  const t = document.createElement("span"); t.className="t"; t.textContent = text;
+  const b = document.createElement("button"); b.className="btn"; b.textContent="▶";
+  b.style.padding="4px 10px"; b.onclick = ()=>{ const a=new Audio(url); a.play(); };
+  const a2 = document.createElement("a"); a2.className="btn"; a2.href=url; a2.download="khmer.wav";
+  a2.textContent="⬇"; a2.style.padding="4px 10px";
+  const wrap = document.createElement("span");
+  wrap.style.display="flex"; wrap.style.gap="6px"; wrap.style.alignItems="center";
+  const d = document.createElement("span"); d.className="dot";
+  wrap.append(d, b, a2);
+  li.append(t, wrap);
+  $("hist").prepend(li);
+}
+
+/* ---------------------------------------------------------------- recorder */
+let ac=null, stream=null, node=null, chunks=[], recording=false, t0=0, timer=null;
+const targetRate = 48000;
+
+$("rec").onclick = async () => {
+  if (recording) return stopRec();
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio:{channelCount:1, echoCancellation:false, noiseSuppression:false, sampleRate:targetRate}
+    });
+  }catch(e){ setRStatus("មិនអាចប្រើមីក្រូហ្វូន: " + e.message, true); return; }
+
+  ac = new (window.AudioContext || window.webkitAudioContext)({sampleRate:targetRate});
+  const src = ac.createMediaStreamSource(stream);
+  node = ac.createScriptProcessor(4096, 1, 1);
+  chunks = [];
+  node.onaudioprocess = ev => {
+    if (!recording) return;
+    chunks.push(new Float32Array(ev.inputBuffer.getChannelData(0)));
+  };
+  src.connect(node); node.connect(ac.destination);
+  recording = true; t0 = performance.now();
+  $("rec").classList.add("on"); $("rec").textContent = "■ បញ្ចប់ការថត";
+  $("save").disabled = true;
+  timer = setInterval(()=>{
+    const s = Math.floor((performance.now()-t0)/1000);
+    $("rtime").textContent = String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  }, 200);
+  setRStatus("កំពុងថត… អានប្រយោគទាំង ៥ ឲ្យច្បាស់");
+};
+
+function stopRec(){
+  recording = false;
+  clearInterval(timer);
+  $("rec").classList.remove("on"); $("rec").textContent = "● ចាប់ផ្តើមថត";
+  try{ node && node.disconnect(); }catch(e){}
+  try{ stream && stream.getTracks().forEach(t=>t.stop()); }catch(e){}
+  const rate = ac ? ac.sampleRate : targetRate;
+  try{ ac && ac.close(); }catch(e){}
+  if (!chunks.length){ setRStatus("គ្មានសំឡេង — សូមព្យាយាមម្តងទៀត", true); return; }
+  const wav = encodeWav(chunks, rate);
+  const url = URL.createObjectURL(wav);
+  $("preview").src = url; $("preview").style.display = "block";
+  $("save").disabled = false;
+  $("vtext").value = SENTENCES.join(" ");
+  const secs = wavSizeSeconds(chunks, rate);
+  setRStatus(`ថតបាន ${secs.toFixed(1)}s — ស្តាប់មើល បន្ទាប់មករក្សាទុក`);
+  window.__recWav = wav;
+}
+
+function wavSizeSeconds(chunks, rate){
+  return chunks.reduce((a,c)=>a+c.length,0)/rate;
+}
+
+function encodeWav(chunks, rate){
+  const len = chunks.reduce((a,c)=>a+c.length,0);
+  const buf = new ArrayBuffer(44 + len*2);
+  const v = new DataView(buf);
+  const ws = (o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  ws(0,"RIFF"); v.setUint32(4, 36+len*2, true); ws(8,"WAVE");
+  ws(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,rate,true); v.setUint32(28,rate*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  ws(36,"data"); v.setUint32(40, len*2, true);
+  let off = 44;
+  for (const c of chunks) for (let i=0;i<c.length;i++){
+    let s = Math.max(-1, Math.min(1, c[i]));
+    v.setInt16(off, s<0 ? s*0x8000 : s*0x7FFF, true); off += 2;
+  }
+  return new Blob([buf], {type:"audio/wav"});
+}
+
+function setRStatus(m, err){ const s=$("rst"); s.textContent=m; s.className="status"+(err?" err":""); }
+
+$("save").onclick = async () => {
+  const name = $("vname").value.trim();
+  if (!name){ setRStatus("សូមដាក់ឈ្មោះសំឡេង", true); return; }
+  if (!window.__recWav){ setRStatus("គ្មានការថត", true); return; }
+  $("save").disabled = true;
+  setRStatus("កំពុងរក្សាទុក…");
+  try{
+    const b64 = await blobToB64(window.__recWav);
+    const r = await fetch("/api/voices", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({name, wav:b64, transcript:$("vtext").value})
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.statusText);
+    setRStatus(`រក្សាទុកបាន! «${j.voice}» (${j.seconds}s) — ជ្រើសរើសនៅផ្នែកខាងលើ`);
+    await loadVoices(j.voice);
+  }catch(e){ setRStatus("បរាជ័យ: " + e.message, true); }
+  finally{ $("save").disabled = false; }
+};
+function blobToB64(blob){
+  return new Promise((res, rej)=>{
+    const fr = new FileReader();
+    fr.onload = ()=> res(String(fr.result).split(",")[1]);
+    fr.onerror = rej;
+    fr.readAsDataURL(blob);
+  });
+}
+
+/* ---------------------------------------------------------------- bulk import */
+const fileInput = $("files");
+let pending = [];
+
+fileInput.addEventListener("change", () => {
+  Array.from(fileInput.files).forEach(addFileRow);
+  fileInput.value = "";
+  refreshImportUI();
+});
+
+function addFileRow(f){
+  const stem = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "voice";
+  const row = document.createElement("div");
+  row.className = "frow";
+
+  const nm = document.createElement("div"); nm.className = "nm";
+  const inp = document.createElement("input");
+  inp.className = "km"; inp.value = stem; inp.spellcheck = false;
+  const sub = document.createElement("small"); sub.textContent = f.name;
+  nm.append(inp, sub);
+
+  const dur = document.createElement("span"); dur.className = "st"; dur.textContent = "…";
+  const st  = document.createElement("span"); st.className = "st"; st.textContent = "រង់ចាំ";
+  const rm  = document.createElement("button"); rm.className = "btn"; rm.textContent = "✕";
+  rm.style.padding = "6px 10px"; rm.title = "ដកចេញ";
+
+  row.append(nm, dur, st, rm);
+  $("fileList").append(row);
+
+  const item = { file: f, row, inp, st, dur, done: false };
+  pending.push(item);
+
+  rm.onclick = () => { pending = pending.filter(x => x !== item); row.remove(); refreshImportUI(); };
+  inp.addEventListener("input", refreshImportUI);
+
+  // read the duration so short clips are obvious before importing
+  const url = URL.createObjectURL(f);
+  const a = new Audio();
+  a.preload = "metadata";
+  a.onloadedmetadata = () => {
+    const d = a.duration;
+    dur.textContent = isFinite(d) ? d.toFixed(1) + "s" : "?";
+    if (isFinite(d) && d < 3) { dur.style.color = "#fbbf24"; dur.title = "ខ្លីពេក (ត្រូវការ ≥ ៣ វិនាទី)"; }
+    URL.revokeObjectURL(url);
+  };
+  a.onerror = () => { dur.textContent = "?"; URL.revokeObjectURL(url); };
+  a.src = url;
+}
+
+function refreshImportUI(){
+  const left = pending.filter(p => !p.done).length;
+  $("fcount").textContent = pending.length
+    ? `${pending.length} ឯកសារ · នៅសល់ ${left}`
+    : "មិនទាន់ជ្រើសរើស";
+  $("importBtn").disabled = left === 0;
+  $("clearFiles").style.display = pending.length ? "inline-flex" : "none";
+}
+
+$("clearFiles").onclick = () => {
+  pending = []; $("fileList").innerHTML = ""; $("impStatus").textContent = ""; refreshImportUI();
+};
+
+function fileToB64(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(",")[1]);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+
+$("importBtn").onclick = async () => {
+  const todo = pending.filter(p => !p.done);
+  if (!todo.length) return;
+  const btn = $("importBtn");
+  btn.disabled = true;
+  let ok = 0, bad = 0;
+
+  for (let i = 0; i < todo.length; i++){
+    const it = todo[i];
+    it.row.classList.remove("ok", "err");
+    it.st.textContent = "…";
+    $("impStatus").textContent = `កំពុងនាំចូល ${i + 1}/${todo.length} (${Math.round((i + 1) / todo.length * 100)}%) — ${it.file.name}`;
+    try {
+      const name = (it.inp.value || "").trim();
+      if (!name) throw new Error("ឈ្មោះទទេ");
+      const b64 = await fileToB64(it.file);
+      const r = await fetch("/api/voices", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, wav: b64, filename: it.file.name, transcript: "" })
+      });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.statusText);
+      it.done = true; it.row.classList.add("ok");
+      it.st.textContent = `✓ ${j.seconds}s`;
+      ok++;
+    } catch (e) {
+      bad++; it.row.classList.add("err");
+      it.st.textContent = "✗"; it.st.title = e.message;
+      $("impStatus").textContent = `បរាជ័យ ${it.file.name}: ${e.message}`;
+    }
+  }
+
+  $("impStatus").textContent = `រួចរាល់ — ជោគជ័យ ${ok}` + (bad ? `, បរាជ័យ ${bad}` : "");
+  refreshImportUI();
+  const first = todo.find(t => t.done);
+  await loadVoices(first ? first.inp.value.trim() : undefined);
+};
+
+/* ---------------------------------------------------------------- readiness */
+let ready = false;
+async function pollHealth(){
+  const b = $("modelBadge");
+  try{
+    const j = await (await fetch("/api/health", {cache:"no-store"})).json();
+    ready = !!j.model_loaded;
+    if (ready){
+      b.textContent = "model ready";
+      b.style.background = ""; b.style.color = "";
+      $("go").disabled = false;
+      if (!window.__announced){ window.__announced = true; setStatus("ត្រៀមរួចរាល់ — ចុច «បង្កើតសំឡេង»"); }
+      return;
+    }
+    b.textContent = "loading…";
+    b.style.background = "#3b2f10"; b.style.color = "#fcd34d";
+    $("go").disabled = true;
+    setStatus(j.detail ? ("បរាជ័យ: " + j.detail) : "កំពុងផ្ទុកម៉ូដែល… (ដំបូង ៣០–៦០ វិនាទី)");
+  }catch(e){
+    b.textContent = "connecting…";
+    setTimeout(pollHealth, 1500);
+    return;
+  }
+  setTimeout(pollHealth, 2000);
+}
+pollHealth();
+
+/* ---------------------------------------------------------------- long form */
+const ltext = $("ltext");
+const L = { id: null, timer: null, busy: false };
+
+function lStats(){
+  const t = ltext.value;
+  const paras = t.split(/\n\s*\n/).filter(s => s.trim()).length;
+  const sents = (t.match(/[។៕៖?!]/g) || []).length;
+  $("lcount").textContent = t.trim() ? `${t.length} តួអក្សរ` : "";
+  $("lplan").textContent = t.trim() ? `≈ ${paras} កថាខណ្ឌ · ${sents} ប្រយោគ` : "";
+}
+ltext.addEventListener("input", lStats);
+lStats();
+
+$("ltxt").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  ltext.value = await f.text();
+  lStats();
+  e.target.value = "";
+});
+
+function lset(m, err){ const s = $("lst"); s.textContent = m; s.className = "status" + (err ? " err" : ""); }
+function lbar(pct){ $("lbar").style.width = Math.max(0, Math.min(100, pct)) + "%"; }
+
+function lclipRow(u, id){
+  const li = document.createElement("li");
+  const t = document.createElement("span");
+  t.className = "t"; t.textContent = `${u.index}. ${u.text}`; t.title = u.text;
+  const dur = document.createElement("span");
+  dur.className = "hint"; dur.style.margin = "0"; dur.textContent = u.seconds + "s";
+  const b = document.createElement("button");
+  b.className = "btn"; b.textContent = "▶"; b.style.padding = "4px 10px";
+  b.onclick = () => { const a = new Audio(`/api/long/${id}/clip/${u.index}?t=${Date.now()}`); a.play(); };
+  const bz = document.createElement("button");
+  bz.className = "btn"; bz.textContent = "🎧"; bz.style.padding = "4px 10px";
+  bz.title = "ផ្ញើទៅ Buzz ដើម្បីពិនិត្យអក្សរ";
+  bz.onclick = () => sendToBuzz(u.file, lset);
+  const wrap = document.createElement("span");
+  wrap.style.display = "flex"; wrap.style.gap = "6px"; wrap.style.alignItems = "center";
+  wrap.append(dur, b, bz);
+  li.append(t, wrap);
+  return li;
+}
+
+function lFinish(){
+  L.busy = false;
+  $("lgo").disabled = false;
+  $("lcancel").style.display = "none";
+}
+
+async function pollLong(){
+  if (!L.id) return;
+  try{
+    const j = await (await fetch(`/api/long/${L.id}`, { cache: "no-store" })).json();
+    const pct = j.total ? Math.round(j.done / j.total * 100) : 0;
+    lbar(pct);
+    $("lpct").textContent = pct + "%";
+    const shown = $("lclips").children.length;
+    if (j.units.length > shown){
+      j.units.slice(shown).forEach(u => $("lclips").append(lclipRow(u, L.id)));
+    }
+    if (j.status === "running"){
+      const per = j.done ? j.elapsed / j.done : 0;
+      const eta = per && j.done ? Math.round(per * (j.total - j.done)) : 0;
+      lset(`កំពុងបង្កើត ${j.done}/${j.total} · ${pct}% · ${j.elapsed}s` +
+           (eta ? ` · នៅសល់ ≈ ${eta}s` : ""));
+      L.timer = setTimeout(pollLong, 1200);
+      return;
+    }
+    lFinish();
+    if (j.status === "done"){
+      lbar(100);
+      $("lpct").textContent = "100%";
+      lset(`រួចរាល់ — ${j.total_seconds}s សំឡេង · ${j.total} ប្រយោគ · ${j.paragraphs} កថាខណ្ឌ`);
+      const url = `/api/long/${L.id}/full`;
+      const p = $("lplayer"); p.src = url; p.style.display = "block"; p.play().catch(() => {});
+      const dl = $("ldl"); dl.href = url; dl.style.display = "inline-flex";
+      dl.download = `khmer-long-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.wav`;
+      const bz2 = $("lbuzz"); bz2.style.display = "inline-flex";
+      bz2.onclick = () => sendToBuzz(j.output, lset);
+    } else if (j.status === "cancelled"){
+      lset("បានបញ្ឈប់ — តូចដែលបង្កើតរួចនៅសល់ខាងក្រោម");
+    } else {
+      lset("បរាជ័យ: " + (j.error || "unknown"), true);
+    }
+  }catch(e){
+    lFinish();
+    lset("បរាជ័យ: " + e.message, true);
+  }
+}
+
+$("lgo").onclick = async () => {
+  const text = ltext.value.trim();
+  if (!text) return lset("សូមបញ្ចូលអត្ថបទ", true);
+  if (!ready) return lset("ម៉ូដែលកំពុងផ្ទុក — សូមរង់ចាំបន្តិច", true);
+  if (L.busy) return;
+
+  L.busy = true;
+  $("lgo").disabled = true;
+  $("lcancel").style.display = "inline-flex";
+  $("lclips").innerHTML = "";
+  $("lplayer").style.display = "none";
+  $("ldl").style.display = "none";
+  lbar(2);
+  $("lpct").textContent = "0%";
+  lset("កំពុងរៀបចំ…");
+
+  try{
+    const r = await fetch("/api/long", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text,
+        voice: $("lvoice").value,
+        gap_para: parseFloat($("lgap").value) || 0.32,
+        steps: parseInt($("lsteps").value) || 10
+      })
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || j.statusText);
+    L.id = j.id;
+    lset(`កំពុងបង្កើត 0/${j.total} (${j.paragraphs} កថាខណ្ឌ)…`);
+    pollLong();
+  }catch(e){
+    lFinish();
+    lbar(0);
+    lset("បរាជ័យ: " + e.message, true);
+  }
+};
+
+$("lcancel").onclick = async () => {
+  if (!L.id) return;
+  try{
+    await fetch("/api/long/cancel", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: L.id })
+    });
+    lset("កំពុងបញ្ឈប់…");
+  }catch(e){ /* ignore */ }
+};
+</script>
+</body>
+</html>

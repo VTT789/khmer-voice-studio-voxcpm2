@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Model runtime (12 GB: torch + VoxCPM2 weights) — never commit
+models/
+downloads/
+cache/
+outputs/
+refs/
+voices/
+*.safetensors
+*.pth
+*.pt
+*.ckpt
+
+# Local scratch
+.tmp/
+*.log
+demo/*.tmp
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store
