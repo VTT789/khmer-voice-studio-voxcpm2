@@ -244,11 +244,15 @@ class KhmerTTS:
     """Thin, defensive wrapper around voxcpm.VoxCPM."""
 
     _model = None
+    _cpu_model = None
+    _cpu_kwargs = None
+    _load_lock = threading.Lock()
 
     def __init__(self, model_dir: str | Path | None = None, device: str | None = None,
                  load_denoiser: bool = False, verbose: bool = True):
         self.model_dir = str(model_dir or MODEL_DIR)
-        self.device = device
+        # VOXCPM_DEVICE=cpu forces the CPU path (no VRAM at all, ~10x slower)
+        self.device = device or os.environ.get("VOXCPM_DEVICE") or None
         self.load_denoiser = load_denoiser
         self.verbose = verbose
         self.store = VoiceStore()
@@ -341,20 +345,36 @@ class KhmerTTS:
 
         t0 = time.time()
         try:
+            torch.cuda.empty_cache()          # release cached blocks before a big alloc
             wav = model.generate(**kw)
-        except RuntimeError as e:
+        except Exception as e:
             msg = str(e)
-            if "INTERNAL ASSERT" in msg or "handles_" in msg:
-                # allocator bookkeeping is corrupt; no in-process fix, reload the model
+            low = msg.lower()
+            if "internal assert" in low or "handles_" in low:
                 raise AllocatorError(
-                    "GPU memory allocator crashed (CUDA out of memory on an 8 GB card). "
-                    "The model is being reloaded - press generate again in ~30 s.") from e
-            torch.cuda.empty_cache()
-            if "out of memory" in msg.lower():
-                self.log("CUDA OOM - cleared cache, retrying once")
-                wav = model.generate(**kw)
-            else:
+                    "GPU memory allocator crashed. The model is being reloaded - "
+                    "press generate again in ~30 s.") from e
+            oom = ("out of memory" in low or "cudaerrormemoryallocation" in low
+                   or "acceleratorerror" in low or "cuda error" in low)
+            if not oom:
                 raise
+
+            # attempt 1: clear the cache and retry with a shorter cap
+            torch.cuda.empty_cache()
+            free, total = torch.cuda.mem_get_info()
+            self.log(f"CUDA OOM ({free / 1024**2:.0f} MB free of {total / 1024**2:.0f} MB)"
+                     " - clearing cache and retrying with a shorter cap")
+            short = dict(kw)
+            if short.get("max_len"):
+                short["max_len"] = max(40, int(short["max_len"] * 0.6))
+            short["inference_timesteps"] = max(4, int(short.get("inference_timesteps", 10)) - 3)
+            try:
+                wav = model.generate(**short)
+            except Exception:
+                # attempt 2: nothing left on the GPU - run this request on the CPU instead
+                self.log("GPU still full - falling back to CPU for this request (slow)")
+                wav = self._generate_on_cpu(kw)
+
         finally:
             if torch.cuda.is_available():
                 torch.cuda.empty_cache()
@@ -367,6 +387,30 @@ class KhmerTTS:
         return wav
 
     # -- recovery ---------------------------------------------------------
+    def _generate_on_cpu(self, kw: dict):
+        """Last-resort path: run this request on the CPU when the GPU is full.
+
+        Loaded once and cached. Slow (roughly 10x), but it never fails for lack
+        of VRAM, which is what matters when a browser is holding half the card.
+        """
+        import torch
+        from voxcpm import VoxCPM
+
+        if KhmerTTS._cpu_model is None:
+            self.log("loading a CPU copy of the model (one time, ~5 GB RAM)")
+            KhmerTTS._cpu_model = VoxCPM.from_pretrained(
+                self.model_dir, load_denoiser=False, device="cpu")
+            target = getattr(KhmerTTS._cpu_model, "_generate", KhmerTTS._cpu_model.generate)
+            KhmerTTS._cpu_kwargs = set(inspect.signature(target).parameters)
+
+        allowed = KhmerTTS._cpu_kwargs or set()
+        kw2 = {k: v for k, v in kw.items() if k in allowed}
+        kw2["inference_timesteps"] = max(4, int(kw2.get("inference_timesteps", 10)) - 2)
+        if kw2.get("max_len"):
+            kw2["max_len"] = max(40, int(kw2["max_len"] * 0.7))
+        with torch.no_grad():
+            return KhmerTTS._cpu_model.generate(**kw2)
+
     @classmethod
     def reset(cls):
         """Drop the model and release its VRAM; the next call reloads it."""

@@ -670,9 +670,16 @@ async function pollHealth(){
     const j = await (await fetch("/api/health", {cache:"no-store"})).json();
     ready = !!j.model_loaded;
     if (ready){
-      b.textContent = "model ready";
-      b.style.background = ""; b.style.color = "";
+      const lowVram = j.vram_free_mb && j.vram_free_mb < 900;
+      b.textContent = lowVram ? `ready · mem ${j.vram_free_mb}MB` : "model ready";
+      b.style.background = lowVram ? "#3b2f10" : "";
+      b.style.color = lowVram ? "#fcd34d" : "";
+      b.title = j.vram_free_mb ? `${j.vram_free_mb} MB free of ${j.vram_total_mb} MB` : "";
       $("go").disabled = false;
+      if (lowVram && !window.__lowWarned){
+        window.__lowWarned = true;
+        setStatus(`⚠ GPU នៅសល់តែ ${j.vram_free_mb} MB — សូមបិទ browser/កម្មវិធីផ្សេង មុននឹងបង្កើតសំឡេង`, true);
+      }
       if (!window.__announced){ window.__announced = true; setStatus("ត្រៀមរួចរាល់ — ចុច «បង្កើតសំឡេង»"); }
       return;
     }

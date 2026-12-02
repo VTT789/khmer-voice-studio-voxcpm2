@@ -6,6 +6,16 @@ verification through [Buzz](https://github.com/chidiwilliams/buzz).
 
 Built on [VoxCPM2](https://github.com/OpenBMB/VoxCPM) (OpenBMB, 2B params, 48 kHz, 30 languages — Khmer included).
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Model: VoxCPM2 Apache-2.0](https://img.shields.io/badge/model-VoxCPM2%20·%20Apache--2.0-blue.svg)](https://huggingface.co/openbmb/VoxCPM2)
+[![Python 3.10–3.12](https://img.shields.io/badge/python-3.10%20–%203.12-blue.svg)](requirements.txt)
+[![No API key](https://img.shields.io/badge/API%20key-not%20required-brightgreen.svg)](#requirements)
+[![Runs offline](https://img.shields.io/badge/runs-100%25%20offline-success.svg)](#requirements)
+
+**Free and open source, no strings:** MIT for this code, Apache-2.0 for the VoxCPM2 weights
+(ungated — no Hugging Face token, no account, no API key, no usage limits, no telemetry from this
+app). The only cost is your own GPU and electricity. Commercial use is allowed by both licences.
+
 | | |
 |---|---|
 | **Model** | `openbmb/VoxCPM2` — 2B, tokenizer-free, 48 kHz output |

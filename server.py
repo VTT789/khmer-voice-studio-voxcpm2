@@ -236,10 +236,19 @@ class Handler(BaseHTTPRequestHandler):
         if p.startswith("/api/buzz/"):
             return self.api_buzz_status(p)
         if p == "/api/health":
+            vram = {}
+            try:
+                import torch
+                if torch.cuda.is_available():
+                    free, total = torch.cuda.mem_get_info()
+                    vram = {"vram_free_mb": round(free / 1024**2),
+                            "vram_total_mb": round(total / 1024**2)}
+            except Exception:
+                pass
             return self._json({"ok": True, "uptime": round(time.time() - STARTED, 1),
                                "model_loaded": READY.is_set(),
                                "loading": not READY.is_set(),
-                               "detail": LOAD_STATE["error"]})
+                               "detail": LOAD_STATE["error"], **vram})
         if p == "/favicon.ico":
             return self._send(204, b"")
         self._send(404, b"not found", "text/plain")
