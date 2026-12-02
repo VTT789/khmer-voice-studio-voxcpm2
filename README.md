@@ -288,6 +288,8 @@ folder and never triggers OneDrive sync for multi-GB weights.
 - **Buzz** — Chidi Williams, MIT — <https://github.com/chidiwilliams/buzz> (optional transcription check)
 - **PyTorch** — BSD-3-Clause
 
+Full dependency and model-terms list: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Licence & ethics
 
 This repository's own code is **MIT** (see [LICENSE](LICENSE)). The VoxCPM2 weights it downloads are
@@ -295,3 +297,15 @@ This repository's own code is **MIT** (see [LICENSE](LICENSE)). The VoxCPM2 weig
 
 Clone only voices you own or have explicit permission to use, and label synthetic audio when you
 publish it. VoxCPM's authors explicitly forbid impersonation, fraud and disinformation.
+
+## Publishing updates
+
+Git for Windows cannot create `.git` inside this Japanese-named OneDrive folder
+(`fatal: could not open '...\.git' for writing`), so the repo is mirrored to an ASCII
+staging folder and pushed from there:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\publish.ps1 -Message "what changed"
+```
+
+It copies the working folder (skipping models/outputs/venv), commits and pushes.
